@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Job Application Tracker</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 40px auto;
+            background: #f4f6f8;
+        }
+
+        h1 {
+            color: #1f3b63;
+        }
+
+        form, table {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        input, select, button {
+            padding: 10px;
+            margin: 5px;
+        }
+
+        button {
+            background: #1f6feb;
+            border: none;
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .delete-button {
+            background: #d73a49;
+        }
+
+        table {
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+
+        th {
+            background: #1f3b63;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Job Application Tracker</h1>
+
+    <form id="applicationForm">
+        <input id="companyName" placeholder="Company name" required>
+        <input id="jobRole" placeholder="Job role" required>
+        <input id="location" placeholder="Location" required>
+
+        <select id="status">
+            <option value="APPLIED">Applied</option>
+            <option value="INTERVIEW">Interview</option>
+            <option value="OFFER">Offer</option>
+            <option value="REJECTED">Rejected</option>
+        </select>
+
+        <input id="appliedDate" type="date" required>
+
+        <button type="submit">Add Application</button>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Company</th>
+                <th>Role</th>
+                <th>Location</th>
+                <th>Status</th>
+                <th>Applied Date</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody id="applicationTable"></tbody>
+    </table>
+
+    <script>
+        const form = document.getElementById("applicationForm");
+        const table = document.getElementById("applicationTable");
+
+        async function loadApplications() {
+            const response = await fetch("/applications");
+            const applications = await response.json();
+
+            table.innerHTML = "";
+
+            applications.forEach(application => {
+                table.innerHTML += `
+                    <tr>
+                        <td>${application.companyName}</td>
+                        <td>${application.jobRole}</td>
+                        <td>${application.location}</td>
+                        <td>${application.status}</td>
+                        <td>${application.appliedDate}</td>
+                        <td>
+                            <button class="delete-button"
+                                onclick="deleteApplication(${application.id})">
+                                Delete
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        form.addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const application = {
+                companyName: document.getElementById("companyName").value,
+                jobRole: document.getElementById("jobRole").value,
+                location: document.getElementById("location").value,
+                status: document.getElementById("status").value,
+                appliedDate: document.getElementById("appliedDate").value
+            };
+
+            await fetch("/applications", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(application)
+            });
+
+            form.reset();
+            loadApplications();
+        });
+
+        async function deleteApplication(id) {
+            const confirmed = confirm("Delete this application?");
+
+            if (!confirmed) {
+                return;
+            }
+
+            await fetch(`/applications/${id}`, {
+                method: "DELETE"
+            });
+
+            loadApplications();
+        }
+
+        loadApplications();
+    </script>
+
+</body>
+</html>
